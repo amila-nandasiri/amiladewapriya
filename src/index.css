@@ -9,6 +9,14 @@
   --faint: #8b8b93;
   --line: #e4e4e7;
   --soft: #f4f4f5;
+  --accent: var(--faint);
+  --cta: var(--ink);
+  --cta-text: var(--surface);
+  --btn-shadow: var(--ink);
+  --band: var(--surface);
+  --band-num: var(--ink);
+  --band-label: var(--faint);
+  --photo-filter: grayscale(1) contrast(1.05);
   color-scheme: light;
 }
 .dark {
@@ -22,6 +30,23 @@
   color-scheme: dark;
 }
 
+/* Theme previews (light) */
+.theme-navy {
+  --page: #e9edf3; --surface: #ffffff; --ink: #0f1f3d; --muted: #4a5873; --faint: #8590a6; --line: #dfe4ec; --soft: #eef2f8;
+  --accent: #b07d1f; --cta: #0f1f3d; --cta-text: #ffffff; --btn-shadow: #c9962e;
+  --band: #0f1f3d; --band-num: #e7c27a; --band-label: #9fb0cc; --photo-filter: none;
+}
+.theme-navy dl.bg-band > div { border-color: #24365a; }
+.theme-lagoon {
+  --page: #f0eee9; --surface: #faf8f4; --ink: #0d2b2e; --muted: #4b6466; --faint: #8a9c9c; --line: #e5e1d8; --soft: #e3f2ef;
+  --accent: #0e8f8a; --cta: #0e8f8a; --cta-text: #ffffff; --btn-shadow: #ff7a59;
+  --band: #faf8f4; --band-num: #0e8f8a; --band-label: #8a9c9c; --photo-filter: none;
+}
+.theme-lagoon #top { position: relative; isolation: isolate; }
+.theme-lagoon #top > * { position: relative; z-index: 1; }
+.theme-lagoon #top::before { content: ""; position: absolute; right: -140px; top: -180px; width: 640px; height: 640px; border-radius: 50%; background: radial-gradient(circle, #7fd8cf66, #7fd8cf00 65%); pointer-events: none; z-index: 0; }
+.theme-lagoon #top::after { content: ""; position: absolute; left: -200px; top: 280px; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, #ff7a5926, #ff7a5900 65%); pointer-events: none; z-index: 0; }
+
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -33,6 +58,12 @@
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-cta: var(--cta);
+  --color-cta-text: var(--cta-text);
+  --color-band: var(--band);
+  --color-band-num: var(--band-num);
+  --color-band-label: var(--band-label);
 }
 
 @layer base {

@@ -196,9 +196,9 @@ const Navbar = () => {
         href={LINKS.resume}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-2 bg-ink text-surface rounded-full p-1 pr-3 sm:pr-4 text-sm font-medium shadow-[0_4px_20px_-6px_rgba(0,0,0,0.35)] hover:opacity-90 transition-opacity"
+        className="flex items-center gap-2 bg-cta text-cta-text rounded-full p-1 pr-3 sm:pr-4 text-sm font-medium shadow-[0_4px_20px_-6px_rgba(0,0,0,0.35)] hover:opacity-90 transition-opacity"
       >
-        <span className="grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface text-ink">
+        <span className="grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-cta-text text-cta">
           <Download className="w-4 h-4" strokeWidth={2} />
         </span>
         <span className="sm:hidden">CV</span>
@@ -242,13 +242,13 @@ const Hero = () => {
             >
               Finance leader
               <br />
-              <span className="text-faint">who loves tech.</span>
+              <span className="text-accent">who loves tech.</span>
             </motion.h1>
 
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="flex flex-wrap gap-3 mt-9">
               <a
                 href="#projects"
-                className="inline-flex items-center gap-1.5 bg-surface text-ink border border-ink rounded-full px-5 py-2.5 text-sm font-medium shadow-[0_3px_0_0_var(--ink)] hover:translate-y-[2px] hover:shadow-[0_1px_0_0_var(--ink)] transition-all"
+                className="inline-flex items-center gap-1.5 bg-surface text-ink border border-ink rounded-full px-5 py-2.5 text-sm font-medium shadow-[0_3px_0_0_var(--btn-shadow)] hover:translate-y-[2px] hover:shadow-[0_1px_0_0_var(--btn-shadow)] transition-all"
               >
                 See my work <ArrowUpRight className="w-4 h-4" />
               </a>
@@ -266,7 +266,7 @@ const Hero = () => {
             </motion.div>
 
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.3 }} className="mt-14 md:mt-20">
-              <p className="text-[15px] md:text-base font-medium text-ink">Advanced Excel and AI.</p>
+              <p className="text-[15px] md:text-base font-medium text-ink">Advanced Excel <span className="text-accent">and</span> AI.</p>
               <p className="text-[15px] md:text-base text-muted">From ledger to dashboard, automated.</p>
               <a href="#about" className="inline-flex items-center gap-1 mt-6 font-mono text-[11px] uppercase tracking-[0.08em] text-faint hover:text-ink transition-colors">
                 Scroll <ArrowDown className="w-3 h-3" />
@@ -290,7 +290,7 @@ const Hero = () => {
               <img
                 src="profile.jpg"
                 alt="Amila Dewapriya"
-                className="w-full h-full object-cover object-[50%_20%] grayscale contrast-[1.05] group-hover:grayscale-0 transition-[filter] duration-700"
+                className="w-full h-full object-cover object-[50%_20%] [filter:var(--photo-filter)] group-hover:[filter:none] transition-[filter] duration-700"
               />
             </div>
           </motion.div>
@@ -298,11 +298,11 @@ const Hero = () => {
       </div>
 
       <Rule />
-      <dl className="grid grid-cols-2 md:grid-cols-4">
+      <dl className="grid grid-cols-2 md:grid-cols-4 bg-band">
         {stats.map((s, i) => (
           <div key={s.label} className={`px-5 md:px-8 py-7 border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""}`}>
-            <dt className="text-3xl md:text-4xl font-bold tracking-[-0.04em] text-ink">{s.value}</dt>
-            <dd className="font-mono text-[11px] uppercase tracking-[0.06em] text-faint mt-2">{s.label}</dd>
+            <dt className="text-3xl md:text-4xl font-bold tracking-[-0.04em] text-band-num">{s.value}</dt>
+            <dd className="font-mono text-[11px] uppercase tracking-[0.06em] text-band-label mt-2">{s.label}</dd>
           </div>
         ))}
       </dl>

@@ -15,6 +15,9 @@
         var t = localStorage.getItem("theme");
         if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
       } catch (e) {}
+      // Preview only: ?theme=navy or ?theme=lagoon
+      var th = new URLSearchParams(location.search).get("theme");
+      if (th) { document.documentElement.classList.remove("dark"); document.documentElement.classList.add("theme-" + th); }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

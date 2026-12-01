@@ -8,16 +8,13 @@
     <meta property="og:title" content="Amila Dewapriya | Finance & Technology" />
     <meta property="og:description" content="Finance leader who loves tech." />
     <meta property="og:image" content="https://dewapriya.com/profile.jpg" />
-    <meta name="theme-color" content="#f4f4f5" />
+    <meta name="theme-color" content="#e9edf3" />
     <script>
       // Apply the saved (or system) theme before the page paints
       try {
         var t = localStorage.getItem("theme");
         if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
       } catch (e) {}
-      // Preview only: ?theme=navy or ?theme=lagoon
-      var th = new URLSearchParams(location.search).get("theme");
-      if (th) { document.documentElement.classList.remove("dark"); document.documentElement.classList.add("theme-" + th); }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

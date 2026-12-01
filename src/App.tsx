@@ -69,7 +69,7 @@ const SectionHeader = ({ index, label, title, sub }: { index: string; label: str
       <h2 className="text-4xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.02] text-ink">
         {title}
         <br />
-        <span className="text-faint">{sub}</span>
+        <span className="text-accent">{sub}</span>
       </h2>
     </div>
   </Reveal>
@@ -79,7 +79,7 @@ const useTheme = () => {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#f4f4f5");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#040914" : "#e9edf3");
   }, [dark]);
   const toggle = () =>
     setDark((d) => {
@@ -364,7 +364,7 @@ const About = () => {
   );
 };
 
-const btnPrimary = "inline-flex items-center gap-2 bg-ink text-surface px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-85 transition-opacity";
+const btnPrimary = "inline-flex items-center gap-2 bg-cta text-cta-text px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-85 transition-opacity";
 const btnOutline = "inline-flex items-center gap-2 border border-line text-ink px-5 py-2.5 rounded-full text-sm font-medium hover:border-ink transition-colors";
 
 const Projects = () => {
@@ -694,22 +694,22 @@ const Credentials = () => {
 
 const Contact = () => (
   <section id="contact" className="p-3 md:p-6">
-    <div className="bg-ink text-surface rounded-[1.75rem] px-7 py-16 md:px-14 md:py-20">
+    <div className="bg-band text-[#eef2fa] border border-band-line rounded-[1.75rem] px-7 py-16 md:px-14 md:py-20">
       <Reveal>
         <p className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-50 mb-4">(05) Contact</p>
         <h2 className="text-4xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.02] mb-6 max-w-3xl">
           Let's talk finance,
           <br />
-          <span className="opacity-45">data or AI.</span>
+          <span className="text-band-num">data or AI.</span>
         </h2>
         <p className="opacity-65 max-w-lg mb-10 leading-relaxed">
           Open to finance leadership roles, finance-technology projects and conversations about bringing automation into finance teams.
         </p>
         <div className="flex flex-wrap gap-3">
-          <EmailButton className="inline-flex items-center gap-2 bg-surface text-ink px-6 py-3 rounded-full text-sm font-medium hover:opacity-85 transition-opacity">
+          <EmailButton className="inline-flex items-center gap-2 bg-[#eef2fa] text-[#0f1f3d] px-6 py-3 rounded-full text-sm font-medium hover:bg-band-num transition-colors">
             <Mail className="w-4 h-4" /> Email me
           </EmailButton>
-          <a href={LINKS.resume} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-surface text-ink px-6 py-3 rounded-full text-sm font-medium hover:opacity-85 transition-opacity">
+          <a href={LINKS.resume} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-[#eef2fa] text-[#0f1f3d] px-6 py-3 rounded-full text-sm font-medium hover:bg-band-num transition-colors">
             <Download className="w-4 h-4" /> Download CV
           </a>
           <a href={`tel:${LINKS.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-2 border border-current/25 px-6 py-3 rounded-full text-sm font-medium hover:border-current transition-colors">

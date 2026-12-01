@@ -121,7 +121,7 @@ h1 span { color: var(--faint); }
   </div>
   <div class="rule"></div>
   <div class="notes">
-    <p>Distances are rough: straight-line (great-circle) distances between each country's main city, counted for the round trip, so the real distance with connecting flights is higher.</p>
+    <p>Distances are rough: straight-line (great-circle) distances between each country's main city, counted for every one-way journey, so the real distance with connecting flights is higher.</p>
     <p>Built with three.js. Country outlines from Natural Earth (public domain), via the world-atlas package.</p>
   </div>
   <p class="more">More 3D projects: <a href="../twin-otter/">Twin Otter explorer</a> · <a href="../crosswind/">crosswind landing</a> · <a href="../seaplane-vs-airliners/">seaplane vs airliners</a></p>
@@ -147,13 +147,13 @@ h1 span { color: var(--faint); }
     KH: { name: "Cambodia", lat: 11.56, lon: 104.92, kind: "visited" }
   };
   var TRIPS = [
-    { a: "LK", b: "PH", years: "2019–25", times: 9, work: true, desc: "Six years working in the Philippines, flying home nine times" },
-    { a: "PH", b: "SG", years: "2023", times: 1 },
-    { a: "SG", b: "MY", years: "2023", times: 1 },
-    { a: "PH", b: "VN", years: "2023", times: 1 },
-    { a: "VN", b: "KH", years: "2023", times: 1 },
-    { a: "LK", b: "SG", years: "2025", times: 1 },
-    { a: "LK", b: "MV", years: "2025–now", times: 4, work: true, desc: "Working in the Maldives, four trips so far" }
+    { a: "LK", b: "PH", years: "2019–25", legs: 18, work: true, desc: "Six years working in the Philippines, flying home nine times" },
+    { a: "PH", b: "SG", years: "2023", legs: 2 },
+    { a: "SG", b: "MY", years: "2023", legs: 2 },
+    { a: "PH", b: "VN", years: "2023", legs: 2 },
+    { a: "VN", b: "KH", years: "2023", legs: 2 },
+    { a: "LK", b: "SG", years: "2025", legs: 2 },
+    { a: "LK", b: "MV", years: "2025–now", legs: 7, work: true, desc: "Working in the Maldives now, seven flights so far" }
   ];
   var R_EARTH = 6371;
   function gc(p, q) { // great-circle distance, km
@@ -161,15 +161,15 @@ h1 span { color: var(--faint); }
     var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(p.lat * r) * Math.cos(q.lat * r) * Math.pow(Math.sin(dLon / 2), 2);
     return 2 * R_EARTH * Math.asin(Math.sqrt(h));
   }
-  var totalKm = 0, totalTrips = 0;
-  TRIPS.forEach(function (t) { t.km = gc(PLACES[t.a], PLACES[t.b]); totalKm += t.km * 2 * t.times; totalTrips += t.times; });
+  var totalKm = 0, totalLegs = 0;
+  TRIPS.forEach(function (t) { t.km = gc(PLACES[t.a], PLACES[t.b]); totalKm += t.km * t.legs; totalLegs += t.legs; });
   var laps = totalKm / 40075;
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
 
   el("stats").innerHTML =
     "<div><b>7</b><span>Countries</span></div>" +
     "<div><b>3</b><span>Lived and worked in</span></div>" +
-    "<div><b>" + totalTrips + "</b><span>Round trips</span></div>" +
+    "<div><b>" + totalLegs + "</b><span>One-way journeys</span></div>" +
     "<div><b>~" + fmt(Math.round(totalKm / 1000) * 1000) + "</b><span>km · " + laps.toFixed(1) + "× around Earth</span></div>";
 
   var tripBtns = [];
@@ -181,7 +181,7 @@ h1 span { color: var(--faint); }
     b.querySelector(".yr").textContent = t.years;
     b.querySelector(".rt").textContent = pa + " ⇄ " + pb;
     if (t.work) { var pill = document.createElement("span"); pill.className = "pill"; pill.textContent = "Work"; b.querySelector(".rt").appendChild(pill); }
-    b.querySelector(".meta").textContent = (t.desc ? t.desc + " · " : (t.times > 1 ? t.times + " trips · " : "")) + "~" + fmt(Math.round(t.km / 10) * 10) + " km each way";
+    b.querySelector(".meta").textContent = (t.desc ? t.desc + " · " : "Round trip · ") + "~" + fmt(Math.round(t.km / 10) * 10) + " km each way";
     b.addEventListener("click", function () { select(i); });
     el("trips").appendChild(b);
     tripBtns.push(b);

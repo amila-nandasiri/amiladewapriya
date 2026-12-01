@@ -472,6 +472,13 @@ const Projects = () => {
       desc: "The Twin Otter next to the ATR 72, A320neo, 737-800, 787-9 and A350 at true scale, with cruising heights, a speed race from Malé and full specs.",
       image: "projects/seaplane-vs-airliners.jpg",
       href: "projects/seaplane-vs-airliners/"
+    },
+    {
+      title: "Travel Map",
+      tag: "3D × Travel",
+      desc: "An interactive globe of the seven countries I've lived, worked and travelled in, with every journey since 2019 and the distance covered.",
+      image: "projects/travel-map.jpg",
+      href: "projects/travel-map/"
     }
   ];
   return (

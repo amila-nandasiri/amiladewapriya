@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Travel Map | Amila Dewapriya</title>
+<meta name="description" content="An interactive 3D globe of the countries Amila Dewapriya has lived, worked and travelled in across South and Southeast Asia." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script>
+  // Same light/dark choice as the portfolio (saved there on this site), else the device setting
+  try {
+    var t = localStorage.getItem("theme");
+    if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+  } catch (e) {}
+</script>
+<style>
+:root {
+  --page: #f4f4f5; --surface: #ffffff; --ink: #0a0a0a; --muted: #52525b; --faint: #8b8b93; --line: #e4e4e7; --soft: #f4f4f5;
+  --accent: #ea6a1f;
+  --ocean: #eceef1; --land: #d2d4d8; --border: #f7f7f8; --grat: #e1e3e7; --visited: #18181b;
+  color-scheme: light;
+}
+.dark {
+  --page: #000000; --surface: #0c0c0d; --ink: #fafafa; --muted: #a1a1aa; --faint: #6b6b73; --line: #27272a; --soft: #18181b;
+  --accent: #ff8a3d;
+  --ocean: #141416; --land: #34343a; --border: #141416; --grat: #1d1d20; --visited: #f4f4f5;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.55; overflow-x: clip; }
+.sheet { max-width: 1152px; margin: 0 auto; background: var(--surface); border-left: 1px solid var(--line); border-right: 1px solid var(--line); min-height: 100vh; }
+.pad { padding: 0 48px; }
+.label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin: 0; }
+a { color: inherit; }
+.top { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; }
+.back { font-size: 14px; font-weight: 500; text-decoration: none; color: var(--muted); }
+.back:hover { color: var(--ink); }
+h1 { font-size: clamp(2.3rem, 6vw, 4.4rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1; margin: 40px 0 16px; }
+h1 span { color: var(--faint); }
+.lead { color: var(--muted); max-width: 640px; margin: 0 0 36px; font-size: 17px; }
+.rule { height: 1px; background: var(--line); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+.stats div { padding: 24px 32px; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats b { display: block; font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+.stats span { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+.stage { position: relative; height: 640px; border-right: 1px solid var(--line); overflow: hidden; touch-action: none; cursor: grab;
+  background: radial-gradient(circle at 50% 50%, var(--soft) 0%, var(--surface) 62%); }
+.stage:active { cursor: grabbing; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 14px; }
+.tag { position: absolute; transform: translateY(-50%); pointer-events: none; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1.2;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; box-shadow: 0 4px 14px -8px rgba(0,0,0,0.3); }
+.tag small { font-weight: 400; color: var(--faint); margin-left: 4px; }
+.tag.home { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.tag.home small { color: inherit; opacity: 0.6; }
+.hint { position: absolute; left: 16px; bottom: 14px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+.legend { position: absolute; right: 16px; bottom: 14px; display: flex; gap: 12px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.list { padding: 28px 24px 28px 28px; }
+.list .label { margin-bottom: 14px; }
+.trip { display: grid; grid-template-columns: 74px 1fr; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 14px; padding: 12px; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.trip:hover { background: var(--soft); }
+.trip[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); }
+.trip .yr { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: var(--muted); padding-top: 2px; }
+.trip .rt { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.trip .meta { font-size: 13px; color: var(--muted); }
+.trip .pill { display: inline-block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; color: var(--muted); vertical-align: 2px; }
+.showall { margin-top: 10px; font: 500 13px Inter, sans-serif; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.showall:hover { color: var(--ink); border-color: var(--ink); }
+.notes { padding: 28px 48px 36px; color: var(--muted); font-size: 13px; }
+.notes p { margin: 0 0 6px; max-width: 760px; }
+.more { padding: 0 48px 40px; font-size: 14px; color: var(--muted); }
+.more a { color: var(--ink); }
+@media (max-width: 900px) {
+  .pad, .notes, .more { padding-left: 20px; padding-right: 20px; }
+  .sheet { border: 0; }
+  .main { grid-template-columns: 1fr; }
+  .stage { height: 440px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats div { padding: 20px; }
+  .stats div:nth-child(3) { border-left: 0; }
+  .stats div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .list { padding: 20px 12px; }
+  .hint { display: none; }
+  .tag { font-size: 11px; padding: 2px 7px; }
+  .tag small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .trip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="pad">
+    <div class="top">
+      <a class="back" href="../../#projects">← Back to portfolio</a>
+      <p class="label">(Other project) Travel map</p>
+    </div>
+    <h1>Places I've lived,<br /><span>worked and explored.</span></h1>
+    <p class="lead">Six years of work in the Philippines, a new chapter in the Maldives, and trips across Southeast Asia in between. Drag the globe to turn it, or pick a journey to fly to it.</p>
+  </header>
+  <div class="rule"></div>
+  <div class="stats" id="stats"></div>
+  <div class="rule"></div>
+  <div class="main">
+    <div class="stage" id="stage">
+      <div id="loading">Loading the globe…</div>
+      <div id="labels"></div>
+      <div class="hint">Drag to turn · scroll or pinch to zoom</div>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--visited)"></i>Visited</span><span><i style="background:var(--accent)"></i>Journeys</span></div>
+    </div>
+    <div class="list">
+      <p class="label">Journeys</p>
+      <div id="trips"></div>
+      <button class="showall" id="showall" type="button">Show all journeys</button>
+    </div>
+  </div>
+  <div class="rule"></div>
+  <div class="notes">
+    <p>Distances are rough: straight-line (great-circle) distances between each country's main city, counted for the round trip, so the real distance with connecting flights is higher.</p>
+    <p>Built with three.js. Country outlines from Natural Earth (public domain), via the world-atlas package.</p>
+  </div>
+  <p class="more">More 3D projects: <a href="../twin-otter/">Twin Otter explorer</a> · <a href="../crosswind/">crosswind landing</a> · <a href="../seaplane-vs-airliners/">seaplane vs airliners</a></p>
+</div>
+
+<script src="world.js"></script>
+<script src="../twin-otter/vendor/three.min.js"></script>
+<script src="../twin-otter/vendor/OrbitControls.js"></script>
+<script>
+(function () {
+  "use strict";
+  var el = function (id) { return document.getElementById(id); };
+
+  // ---------- data ----------
+  // Points are each country's main city (labels show the country only)
+  var PLACES = {
+    LK: { name: "Sri Lanka", lat: 6.93, lon: 79.86, kind: "home" },
+    PH: { name: "Philippines", lat: 14.6, lon: 120.98, kind: "worked", note: "2019–2025" },
+    MV: { name: "Maldives", lat: 4.18, lon: 73.51, kind: "worked", note: "2025–now" },
+    SG: { name: "Singapore", lat: 1.35, lon: 103.82, kind: "visited" },
+    MY: { name: "Malaysia", lat: 3.14, lon: 101.69, kind: "visited" },
+    VN: { name: "Vietnam", lat: 10.82, lon: 106.63, kind: "visited" },
+    KH: { name: "Cambodia", lat: 11.56, lon: 104.92, kind: "visited" }
+  };
+  var TRIPS = [
+    { a: "LK", b: "PH", years: "2019–25", times: 9, work: true, desc: "Six years working in the Philippines, flying home nine times" },
+    { a: "PH", b: "SG", years: "2023", times: 1 },
+    { a: "SG", b: "MY", years: "2023", times: 1 },
+    { a: "PH", b: "VN", years: "2023", times: 1 },
+    { a: "VN", b: "KH", years: "2023", times: 1 },
+    { a: "LK", b: "SG", years: "2025", times: 1 },
+    { a: "LK", b: "MV", years: "2025–now", times: 4, work: true, desc: "Working in the Maldives, four trips so far" }
+  ];
+  var R_EARTH = 6371;
+  function gc(p, q) { // great-circle distance, km
+    var r = Math.PI / 180, dLat = (q.lat - p.lat) * r, dLon = (q.lon - p.lon) * r;
+    var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(p.lat * r) * Math.cos(q.lat * r) * Math.pow(Math.sin(dLon / 2), 2);
+    return 2 * R_EARTH * Math.asin(Math.sqrt(h));
+  }
+  var totalKm = 0, totalTrips = 0;
+  TRIPS.forEach(function (t) { t.km = gc(PLACES[t.a], PLACES[t.b]); totalKm += t.km * 2 * t.times; totalTrips += t.times; });
+  var laps = totalKm / 40075;
+  var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
+
+  el("stats").innerHTML =
+    "<div><b>7</b><span>Countries</span></div>" +
+    "<div><b>3</b><span>Lived and worked in</span></div>" +
+    "<div><b>" + totalTrips + "</b><span>Round trips</span></div>" +
+    "<div><b>~" + fmt(Math.round(totalKm / 1000) * 1000) + "</b><span>km · " + laps.toFixed(1) + "× around Earth</span></div>";
+
+  var tripBtns = [];
+  TRIPS.forEach(function (t, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "trip"; b.setAttribute("aria-pressed", "false");
+    var pa = PLACES[t.a].name, pb = PLACES[t.b].name;
+    b.innerHTML = '<span class="yr"></span><span><span class="rt"></span><br><span class="meta"></span></span>';
+    b.querySelector(".yr").textContent = t.years;
+    b.querySelector(".rt").textContent = pa + " ⇄ " + pb;
+    if (t.work) { var pill = document.createElement("span"); pill.className = "pill"; pill.textContent = "Work"; b.querySelector(".rt").appendChild(pill); }
+    b.querySelector(".meta").textContent = (t.desc ? t.desc + " · " : (t.times > 1 ? t.times + " trips · " : "")) + "~" + fmt(Math.round(t.km / 10) * 10) + " km each way";
+    b.addEventListener("click", function () { select(i); });
+    el("trips").appendChild(b);
+    tripBtns.push(b);
+  });
+  var select = function () {};
+  el("showall").addEventListener("click", function () { select(-1); });
+
+  // ---------- globe ----------
+  if (typeof THREE === "undefined" || !THREE.OrbitControls || !window.WORLD) {
+    el("loading").textContent = "The globe could not load. Please refresh the page.";
+    return;
+  }
+  var css = getComputedStyle(document.documentElement);
+  var C = function (name) { return css.getPropertyValue(name).trim(); };
+  var stage = el("stage");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  el("loading").remove();
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 1.7; controls.maxDistance = 6; controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.7;
+  controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
+
+  function vec(lat, lon, r) {
+    var phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
+    return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+  }
+
+  // Map texture: equirectangular drawing of the countries
+  (function () {
+    var W = 4096, H = 2048, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d");
+    g.fillStyle = C("--ocean"); g.fillRect(0, 0, W, H);
+    g.strokeStyle = C("--grat"); g.lineWidth = 2;
+    for (var lo = -180; lo <= 180; lo += 15) { g.beginPath(); g.moveTo((lo + 180) / 360 * W, 0); g.lineTo((lo + 180) / 360 * W, H); g.stroke(); }
+    for (var la = -75; la <= 75; la += 15) { g.beginPath(); g.moveTo(0, (90 - la) / 180 * H); g.lineTo(W, (90 - la) / 180 * H); g.stroke(); }
+    function draw(rings, scale, fill, stroke) {
+      g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 2.2; g.lineJoin = "round";
+      rings.forEach(function (r) {
+        // unwrap longitudes so rings that cross the date line stay continuous
+        var pts = [], prev = null, minLat = 90;
+        for (var i = 0; i < r.length; i += 2) {
+          var x = r[i] / scale, y = r[i + 1] / scale;
+          if (prev !== null) { while (x - prev > 180) x -= 360; while (prev - x > 180) x += 360; }
+          prev = x; pts.push(x, y); if (y < minLat) minLat = y;
+        }
+        if (minLat < -60) return; // skip Antarctica
+        [-360, 0, 360].forEach(function (off) {
+          g.beginPath();
+          for (var j = 0; j < pts.length; j += 2) {
+            var px = (pts[j] + off + 180) / 360 * W, py = (90 - pts[j + 1]) / 180 * H;
+            if (j) g.lineTo(px, py); else g.moveTo(px, py);
+          }
+          g.closePath(); g.fill(); g.stroke();
+        });
+      });
+    }
+    window.WORLD.forEach(function (c) {
+      if (typeof c[0] === "string") draw(c[1], 20, C("--visited"), C("--visited"));
+      else draw(c, 10, C("--land"), C("--border"));
+    });
+    var tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    var globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshBasicMaterial({ map: tex }));
+    scene.add(globe);
+  })();
+
+  var accent = new THREE.Color(C("--accent")).convertSRGBToLinear();
+  var inkCol = new THREE.Color(C("--ink")).convertSRGBToLinear();
+
+  // Markers and labels
+  var labelsBox = el("labels"), markers = [];
+  Object.keys(PLACES).forEach(function (k) {
+    var p = PLACES[k], pos = vec(p.lat, p.lon, 1.003);
+    var dot = new THREE.Mesh(new THREE.SphereGeometry(p.kind === "visited" ? 0.009 : 0.013, 16, 12), new THREE.MeshBasicMaterial({ color: p.kind === "home" ? accent : inkCol }));
+    dot.position.copy(pos); scene.add(dot);
+    if (p.kind !== "visited") { // ring around home and work countries
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.026, 32), new THREE.MeshBasicMaterial({ color: accent, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+      ring.position.copy(pos); ring.lookAt(pos.clone().multiplyScalar(2)); scene.add(ring);
+    }
+    var t = document.createElement("div");
+    t.className = "tag" + (p.kind === "home" ? " home" : "");
+    t.textContent = p.name;
+    var s = document.createElement("small");
+    s.textContent = p.kind === "home" ? "home" : p.kind === "worked" ? "worked " + p.note : "";
+    if (s.textContent) t.appendChild(s);
+    labelsBox.appendChild(t);
+    markers.push({ key: k, pos: pos, tag: t });
+  });
+
+  // Journey arcs: raised great-circle curves, with a dot travelling there and back
+  var arcs = [];
+  TRIPS.forEach(function (t, i) {
+    var A = vec(PLACES[t.a].lat, PLACES[t.a].lon, 1).normalize(), B = vec(PLACES[t.b].lat, PLACES[t.b].lon, 1).normalize();
+    var ang = A.angleTo(B), lift = 0.03 + 0.32 * ang, pts = [];
+    for (var s = 0; s <= 64; s++) {
+      var u = s / 64, q = new THREE.Vector3().copy(A).lerp(B, u).normalize(); // fine for these short arcs
+      pts.push(q.multiplyScalar(1.002 + lift * Math.sin(Math.PI * u)));
+    }
+    var curve = new THREE.CatmullRomCurve3(pts);
+    var base = t.work ? 0.0055 : 0.0038;
+    var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, base, 8, false), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.85 }));
+    scene.add(tube);
+    var runner = new THREE.Mesh(new THREE.SphereGeometry(base * 2.4, 12, 10), new THREE.MeshBasicMaterial({ color: accent }));
+    scene.add(runner);
+    arcs.push({ tube: tube, runner: runner, curve: curve, mid: A.clone().add(B).normalize(), ang: ang, speed: 0.12 / Math.max(0.15, ang), phase: i * 0.37 });
+  });
+
+  // Camera: start over South and Southeast Asia
+  var home = vec(8, 98, 1).normalize();
+  camera.position.copy(home.clone().multiplyScalar(stage.clientWidth < 600 ? 4.3 : 3.6));
+  var fly = null, selected = -1;
+  function flyTo(dir, dist) {
+    var from = camera.position.clone();
+    fly = { t0: performance.now(), dur: reduceMotion ? 1 : 1100, from: from.clone().normalize(), fromD: from.length(), to: dir.clone().normalize(), toD: dist };
+    controls.autoRotate = false;
+  }
+  select = function (i) {
+    selected = i;
+    tripBtns.forEach(function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    arcs.forEach(function (a, k) { a.tube.material.opacity = i < 0 || k === i ? 0.85 : 0.18; a.runner.visible = i < 0 || k === i; });
+    if (i < 0) flyTo(home, stage.clientWidth < 600 ? 4.3 : 3.6);
+    else { var a = arcs[i]; flyTo(a.mid, Math.max(2.05, Math.min(3.4, 1.9 + a.ang * 2.4)) + (stage.clientWidth < 600 ? 0.5 : 0)); }
+  };
+  renderer.domElement.addEventListener("pointerdown", function () { controls.autoRotate = false; fly = null; });
+
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize); resize();
+
+  var tmp = new THREE.Vector3(), camDir = new THREE.Vector3();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (fly) {
+      var e = Math.max(0, Math.min(1, (performance.now() - fly.t0) / fly.dur)); e = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+      var d = new THREE.Vector3().copy(fly.from).lerp(fly.to, e).normalize();
+      camera.position.copy(d.multiplyScalar(fly.fromD + (fly.toD - fly.fromD) * e));
+      if (e >= 1) fly = null;
+    }
+    controls.update();
+    var time = now / 1000;
+    arcs.forEach(function (a) {
+      var u = ((time * a.speed + a.phase) % 2 + 2) % 2; u = u > 1 ? 2 - u : u; // there and back
+      a.runner.position.copy(a.curve.getPoint(reduceMotion ? 0.5 : u));
+    });
+    renderer.render(scene, camera);
+    var w = stage.clientWidth, h = stage.clientHeight;
+    camDir.copy(camera.position).normalize();
+    markers.forEach(function (m) {
+      var facing = m.pos.clone().normalize().dot(camDir);
+      if (facing < 0.25) { m.tag.style.display = "none"; return; }
+      tmp.copy(m.pos).project(camera);
+      m.tag.style.display = "";
+      var x = (tmp.x * 0.5 + 0.5) * w, tw = m.tag.offsetWidth;
+      // label to the right of the dot, or to the left near the right edge
+      m.tag.style.left = (x + 10 + tw > w - 6 ? Math.max(6, x - 10 - tw) : x + 10) + "px";
+      m.tag.style.top = ((-tmp.y * 0.5 + 0.5) * h) + "px";
+      m.tag.style.opacity = Math.min(1, (facing - 0.25) * 5);
+    });
+    // keep labels from overlapping: nudge lower ones down
+    var shown = markers.filter(function (m) { return m.tag.style.display !== "none"; })
+      .sort(function (p, q) { return parseFloat(p.tag.style.top) - parseFloat(q.tag.style.top); });
+    var placed = [];
+    shown.forEach(function (m) {
+      var left = parseFloat(m.tag.style.left), top = parseFloat(m.tag.style.top), wd = m.tag.offsetWidth, ht = m.tag.offsetHeight;
+      for (var g = 0; g < 8; g++) {
+        var hit = placed.find(function (q) { return left < q.r && left + wd > q.l && top - ht / 2 < q.b && top + ht / 2 > q.t; });
+        if (!hit) break;
+        top = hit.b + ht / 2 + 3;
+      }
+      m.tag.style.top = top + "px";
+      placed.push({ l: left, r: left + wd, t: top - ht / 2, b: top + ht / 2 });
+    });
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

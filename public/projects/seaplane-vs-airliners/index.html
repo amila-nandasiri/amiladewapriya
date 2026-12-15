@@ -242,14 +242,13 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
   </div>
 </footer>
 
-<!-- three.js r128 (MIT), shared with the Twin Otter explorer -->
-<script src="../twin-otter/vendor/three.min.js"></script>
-<script src="../twin-otter/vendor/OrbitControls.js"></script>
+<!-- 3D: three.js r187 (MIT) with its Water and Sky add-ons, loaded from ../vendor/ -->
 <script>
 (function () {
   "use strict";
   var el = function (id) { return document.getElementById(id); };
   var NS = "http://www.w3.org/2000/svg";
+  var EXPOSURE = 0.62;
   function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
 
   /* ---------- Data (one colour per aircraft, used in every visual) ---------- */
@@ -506,48 +505,57 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
 
   /* ---------- 3D line-up ---------- */
   var selectAc = function (i) { selected = i; renderCard(i); };
-  if (typeof THREE === "undefined" || !THREE.OrbitControls) {
+  import("../vendor/three-r187.min.js").then(start3D, function () {
     el("loading").textContent = "The 3D line-up could not load. Check your connection and refresh.";
-    return;
-  }
+  });
+  function start3D(THREE) {
   var stage = el("stage");
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; 
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = EXPOSURE;
   stage.insertBefore(renderer.domElement, stage.firstChild);
   el("loading").remove();
 
   var scene = new THREE.Scene();
-  (function () {
-    var c = document.createElement("canvas"); c.width = 2; c.height = 256;
-    var g = c.getContext("2d"), grd = g.createLinearGradient(0, 0, 0, 256);
-    grd.addColorStop(0, "#2f8fc4"); grd.addColorStop(0.5, "#8fd0ea"); grd.addColorStop(1, "#e4f5f8");
-    g.fillStyle = grd; g.fillRect(0, 0, 2, 256);
-    var tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; scene.background = tex;
-  })();
-  scene.fog = new THREE.Fog(new THREE.Color(0xcdeef3).convertSRGBToLinear(), 600, 1500);
-  var camera = new THREE.PerspectiveCamera(36, 1, 0.5, 3000);
+  // Physically based sky: tropical haze with a high afternoon sun
+  var SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 52), THREE.MathUtils.degToRad(125));
+  var sky = new THREE.Sky(); sky.scale.setScalar(30000);
+  var su = sky.material.uniforms;
+  su.turbidity.value = 3.2; su.rayleigh.value = 2.2; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  su.sunPosition.value.copy(SUN);
+  scene.add(sky);
+  scene.fog = new THREE.Fog(0xcfe7ee, 900, 6000);
+  var camera = new THREE.PerspectiveCamera(36, 1, 2, 40000);
   var controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
   controls.minDistance = 20; controls.maxDistance = 700; controls.maxPolarAngle = Math.PI * 0.49;
   controls.screenSpacePanning = false;
 
-  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x3d8f8c, 0.75));
-  var sunL = new THREE.DirectionalLight(0xfff1dc, 1.6); sunL.position.set(140, 210, 110);
+  // Image-based light from the sky, so white paint picks up the blue above and the lagoon below
+  (function () {
+    var pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
+    var s2 = new THREE.Sky(); s2.scale.setScalar(100); s2.material.uniforms = THREE.UniformsUtils.clone(su); envScene.add(s2);
+    var lagoonFloor = new THREE.Mesh(new THREE.CircleGeometry(60, 32), new THREE.MeshBasicMaterial({ color: 0x0f6f78 }));
+    lagoonFloor.rotation.x = -Math.PI / 2; lagoonFloor.position.y = -2; envScene.add(lagoonFloor);
+    scene.environment = pm.fromScene(envScene, 0.02).texture;
+    scene.environmentIntensity = 0.9;
+    pm.dispose();
+  })();
+  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x2f8f8c, 0.6));
+  var sunL = new THREE.DirectionalLight(0xfff1dc, 3.2); sunL.position.set(140, 210, 110);
   sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.4;
   var sc = sunL.shadow.camera; sc.left = -190; sc.right = 190; sc.top = 190; sc.bottom = -190; sc.near = 50; sc.far = 700;
   scene.add(sunL); scene.add(sunL.target);
-  var fillL = new THREE.DirectionalLight(0xcfeffa, 0.35); fillL.position.set(-100, 60, -120); scene.add(fillL);
+  var fillL = new THREE.DirectionalLight(0xcfeffa, 0.5); fillL.position.set(-100, 60, -120); scene.add(fillL);
 
   function M(color, opts) {
-    var o = { color: new THREE.Color(color).convertSRGBToLinear(), roughness: 0.5, metalness: 0.05 };
+    var o = { color: new THREE.Color(color), roughness: 0.5, metalness: 0.05 };
     for (var k in opts) o[k] = opts[k];
     return new THREE.MeshStandardMaterial(o);
   }
-  var white = M(0xf5f7f8, { roughness: 0.35 }), glass = M(0x16323a, { roughness: 0.1, metalness: 0.4 });
+  var white = M(0xf5f7f8, { roughness: 0.28 }), glass = M(0x16323a, { roughness: 0.06, metalness: 0.6 });
   var dark = M(0x2b3236, { roughness: 0.6 }), grey = M(0x9aa6ab, { roughness: 0.5, metalness: 0.3 });
   var alu = M(0xc7d0d4, { roughness: 0.35, metalness: 0.55 }), nacelleMat = M(0xdfe5e8, { roughness: 0.35, metalness: 0.2 });
   var tipYellow = M(0xf2c01d, { roughness: 0.5 });
@@ -710,8 +718,16 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
   };
 
   // ground: lagoon + apron
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), M(0x0a7f8e, { roughness: 0.75, metalness: 0.0 }));
-  water.rotation.x = -Math.PI / 2; water.receiveShadow = true; scene.add(water);
+  // Reflective lagoon: three.js Water shader with animated ripples that mirror the sky and aircraft
+  var normals = new THREE.TextureLoader().load("../vendor/waternormals.jpg", function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+  var water = new THREE.Water(new THREE.PlaneGeometry(40000, 40000), {
+    textureWidth: 1024, textureHeight: 1024, waterNormals: normals,
+    sunDirection: SUN.clone(), sunColor: 0xfff4e0, waterColor: 0x13b3b0, distortionScale: 0.7, fog: true, alpha: 1
+  });
+  water.material.uniforms.size.value = 9;
+  water.rotation.x = -Math.PI / 2; scene.add(water);
+  // push the water back in the depth buffer so the apron never flickers through it
+  water.material.polygonOffset = true; water.material.polygonOffsetFactor = 2; water.material.polygonOffsetUnits = 8;
   var groups = [], z = 0, positions = [];
   AC.forEach(function (a, i) {
     var w = a.span;
@@ -723,13 +739,13 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
   (function () { // pale turquoise shallows fading into the deeper lagoon
     var c = document.createElement("canvas"); c.width = c.height = 256;
     var g = c.getContext("2d"), grd = g.createRadialGradient(128, 128, 20, 128, 128, 128);
-    grd.addColorStop(0, "rgba(110,220,206,0.85)"); grd.addColorStop(0.55, "rgba(50,180,182,0.45)"); grd.addColorStop(1, "rgba(40,170,180,0)");
+    grd.addColorStop(0, "rgba(150,236,222,0.9)"); grd.addColorStop(0.5, "rgba(80,210,204,0.55)"); grd.addColorStop(1, "rgba(60,200,200,0)");
     g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
-    var tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-    var sh = new THREE.Mesh(new THREE.PlaneGeometry(320, 560), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.8 }));
+    var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    var sh = new THREE.Mesh(new THREE.PlaneGeometry(320, 560), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, fog: true }));
     sh.rotation.x = -Math.PI / 2; sh.position.set(-25, 0.02, (apronZ0 + apronZ1) / 2 - 20); sh.receiveShadow = true; scene.add(sh);
   })();
-  var apron = new THREE.Mesh(new THREE.BoxGeometry(110, 0.6, apronZ1 - apronZ0), M(0x6f787c, { roughness: 0.95 }));
+  var apron = new THREE.Mesh(new THREE.BoxGeometry(110, 0.6, apronZ1 - apronZ0), M(0x474e52, { roughness: 0.95 }));
   apron.position.set(-30, -0.25, (apronZ0 + apronZ1) / 2); apron.receiveShadow = true; scene.add(apron);
   var edge = new THREE.Mesh(new THREE.BoxGeometry(112, 0.5, apronZ1 - apronZ0 + 2), M(0xe9e4d4, { roughness: 0.9 }));
   edge.position.set(-30, -0.32, (apronZ0 + apronZ1) / 2); edge.receiveShadow = true; scene.add(edge);
@@ -840,7 +856,7 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
       if (k >= 1) fly = null;
     }
     controls.update();
-    if (!reduceMotion) groups[0].position.y = Math.sin(now / 900) * 0.05;
+    if (!reduceMotion) { groups[0].position.y = Math.sin(now / 900) * 0.05; water.material.uniforms.time.value = now / 2400; }
     renderer.render(scene, camera);
     var w = stage.clientWidth, h = stage.clientHeight;
     groups.forEach(function (g, i) {
@@ -877,6 +893,7 @@ footer ul { margin: 6px 0 12px; padding-left: 18px; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  }
 })();
 </script>
 </body>

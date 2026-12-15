@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seaplane Crosswind Landing | Amila Dewapriya</title>
-<meta name="description" content="A 3D animation of how a seaplane lands in a crosswind: crab, wing-low flare, upwind float first and weathervaning, compared with what happens without correction. Built by Amila Dewapriya.">
+<meta name="description" content="A scroll-through 3D story of how a seaplane lands in a crosswind: crab, wing-low flare, upwind float first and weathervaning, compared with what happens without correction. Built by Amila Dewapriya.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: full-height 3D stage (animation + playback bar) on the left, a step-by-step "flight card" panel on the right; stacks on phones. One visual world: Maldives lagoon in daylight. */
+/* Layout: the 3D lagoon is fixed behind the page. Scrolling moves the landing forward; each step card slides in over the scene. A final "your turn" section gives playback and camera controls. */
 :root {
   --ink: #0d2b33;
   --muted: #557079;
@@ -19,220 +19,235 @@
   --line: #d3e4e7;
   --sun: #f26b1d;
   --warn: #c2361b;
+  --glass: rgba(255,255,255,0.9);
   --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--mist); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 100%; min-height: 600px; }
-.stage { position: relative; overflow: hidden; background: linear-gradient(#bfe6ef, #eaf7f8); touch-action: none; }
+html, body { margin: 0; }
+body { background: #bfe3ec; color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: hidden; }
+button { font-family: var(--body); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* fixed 3D stage behind everything */
+.stage { position: fixed; inset: 0; z-index: 0; background: linear-gradient(#9fd3e6, #dff2f6 55%, #2fb3b0 56%, #0e8f95); }
 .stage canvas { display: block; width: 100%; height: 100%; outline: none; }
-.intro { position: absolute; left: 20px; top: 18px; max-width: 440px; pointer-events: none; }
-.intro h1 { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.05; margin: 0 0 6px; text-wrap: balance; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
-.intro p { margin: 0; font-size: 14px; max-width: 46ch; opacity: 0.85; }
+.stage.free { z-index: 2; touch-action: none; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; pointer-events: none; z-index: 1; }
 
-.windhud {
-  position: absolute; right: 16px; top: 16px;
-  display: flex; align-items: center; gap: 10px;
-  background: rgba(255,255,255,0.88); border: 1px solid var(--line); border-radius: 10px;
-  padding: 8px 12px; pointer-events: none;
-}
-.windhud .dial { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; }
-.windhud svg { width: 26px; height: 26px; transition: transform 0.1s linear; }
-.windhud b { display: block; font-family: var(--display); font-size: 20px; line-height: 1; letter-spacing: 0.02em; }
-.windhud span { font-size: 12px; color: var(--muted); }
-.alert {
-  position: absolute; left: 50%; top: 22%; transform: translateX(-50%);
-  background: var(--warn); color: #fff; font-family: var(--display); font-weight: 600;
-  font-size: 22px; letter-spacing: 0.04em; padding: 6px 16px; border-radius: 8px;
-  opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap;
-}
-.alert.show { opacity: 1; }
-
-.bar {
-  position: absolute; left: 16px; right: 16px; bottom: 14px;
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  background: rgba(255,255,255,0.9); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
-}
-.bar button {
-  font: 500 13px var(--body); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer;
-}
-.bar button:hover { border-color: var(--lagoon); }
-.bar button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.bar button.play { background: var(--sun); color: #fff; border-color: var(--sun); min-width: 76px; font-weight: 600; }
-.bar button:focus-visible, .seg button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-.bar .timeline { flex: 1 1 180px; display: flex; align-items: center; gap: 8px; min-width: 160px; }
-.bar .timeline input { flex: 1; accent-color: var(--lagoon); }
-.bar .time { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 44px; text-align: right; }
-.bar .group { display: flex; gap: 4px; align-items: center; }
-.bar .label { font-size: 12px; color: var(--muted); margin-right: 2px; }
-.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; pointer-events: none; }
-
-.panel { background: var(--paper); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-.panel-scroll { overflow-y: auto; padding: 22px 24px 16px; flex: 1; }
-.kicker { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 13px; font-weight: 600; color: var(--lagoon); margin: 0 0 4px; }
-.kicker.bad { color: var(--warn); }
-.panel h2 { font-family: var(--display); font-weight: 700; font-size: 29px; line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
-.panel p { margin: 0 0 14px; max-width: 65ch; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; margin: 0 0 14px; }
-.seg button { font: 600 13px var(--body); padding: 8px 6px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
+/* top bar */
+.topbar { position: fixed; z-index: 5; left: 12px; right: 12px; top: 12px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+.topbar > * { pointer-events: auto; }
+.pill { background: var(--glass); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 24px rgba(13,43,51,0.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; padding: 7px 13px; }
+.back:hover { color: var(--lagoon); }
+.controls { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 4px; }
+.seg { display: flex; background: var(--mist); border-radius: 999px; padding: 2px; }
+.seg button { font: 600 12.5px var(--body); padding: 6px 12px; border: 0; background: transparent; color: var(--muted); border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.seg button + button { border-left: 1.5px solid var(--ink); }
-.field { display: grid; gap: 4px; margin: 0 0 16px; }
-.field label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
-.field label output { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.field input { accent-color: var(--lagoon); width: 100%; }
-.steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 2px; counter-reset: s; }
-.steps li {
-  counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start;
-  padding: 7px 8px; border-radius: 6px; font-size: 14px; color: var(--muted); cursor: pointer;
-}
-.steps li::before {
-  content: counter(s); width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor;
-  display: grid; place-items: center; font-size: 12px; font-weight: 600;
-}
-.steps li.done { color: var(--ink); }
-.steps li.active { background: var(--mist); color: var(--ink); font-weight: 600; }
-.steps li.active::before { background: var(--sun); border-color: var(--sun); color: #fff; }
-.mode-bad .steps li.active::before { background: var(--warn); border-color: var(--warn); }
-.plate { border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 0 0 14px; }
-.plate-head { background: var(--ink); color: #fff; font-family: var(--display); letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; padding: 5px 12px; }
-.plate .grid { display: grid; grid-template-columns: 1fr 1fr; }
-.plate .cell { padding: 8px 12px; border-top: 1px solid var(--line); }
-.plate .cell:nth-child(odd) { border-right: 1px solid var(--line); }
-.plate .cell:nth-child(-n+2) { border-top: 0; }
-.plate .cell span { display: block; font-size: 12px; color: var(--muted); }
-.plate .cell b { font-family: var(--display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.legend { font-size: 13px; color: var(--muted); display: grid; gap: 4px; margin: 0 0 8px; }
+#app.mode-bad .seg button#modeBad[aria-pressed="true"] { background: var(--warn); }
+.wind { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); padding-right: 6px; }
+.wind input { width: 110px; accent-color: var(--lagoon); }
+.wind output { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 38px; }
+
+/* HUD on the scene */
+.hud { position: fixed; z-index: 3; pointer-events: none; }
+.windhud { right: 16px; top: 70px; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; }
+.windhud .dial { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; background: #fff; }
+.windhud svg { width: 24px; height: 24px; }
+.windhud b { display: block; font-family: var(--display); font-size: 20px; line-height: 1; }
+.windhud span { font-size: 12px; color: var(--muted); }
+.readout { left: 16px; bottom: 16px; display: grid; grid-template-columns: repeat(4, auto); border-radius: 14px; overflow: hidden; }
+.readout div { padding: 8px 14px; border-left: 1px solid var(--line); }
+.readout div:first-child { border-left: 0; }
+.readout span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.readout b { font-family: var(--display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alert { left: 50%; top: 24%; transform: translateX(-50%); background: var(--warn); color: #fff; font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: 0.04em; padding: 6px 16px; border-radius: 8px; opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+.alert.show { opacity: 1; }
+.dots { position: fixed; z-index: 4; right: 18px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
+.dots button { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: rgba(255,255,255,0.8); padding: 0; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+.dots button.on { background: var(--sun); border-color: var(--sun); transform: scale(1.3); }
+#app.mode-bad .dots button.on { background: var(--warn); border-color: var(--warn); }
+
+/* scrolling story */
+main { position: relative; z-index: 1; pointer-events: none; }
+main .card, main a, main button, main input { pointer-events: auto; }
+.intro { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 110px 6vw 80px; }
+.intro .kicker { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.16em; font-size: 14px; font-weight: 600; color: var(--lagoon); margin: 0 0 8px; }
+.intro h1 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 7vw, 92px); line-height: 0.95; margin: 0 0 16px; max-width: 11ch; color: var(--ink); text-shadow: 0 2px 24px rgba(255,255,255,0.6); }
+.intro p { font-size: 18px; max-width: 42ch; margin: 0 0 22px; background: var(--glass); padding: 12px 16px; border-radius: 12px; }
+.cue { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: var(--ink); }
+.cue i { width: 26px; height: 40px; border: 2px solid var(--ink); border-radius: 14px; position: relative; }
+.cue i::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--ink); animation: cue 1.6s infinite; }
+@keyframes cue { 0% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(14px); opacity: 0; } 100% { opacity: 0; } }
+
+.step { min-height: 135vh; display: flex; align-items: center; justify-content: flex-end; padding: 0 56px 0 6vw; }
+.card { width: 380px; max-width: 100%; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: 0 18px 50px rgba(13,43,51,0.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.card .k { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.14em; font-size: 13px; font-weight: 600; color: var(--lagoon); margin: 0 0 4px; }
+#app.mode-bad .card .k { color: var(--warn); }
+.card h2 { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1.02; margin: 0 0 10px; text-wrap: balance; }
+.card p { margin: 0; }
+.card .look { margin-top: 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.card .look b { color: var(--ink); }
+
+.play { min-height: 100vh; display: flex; align-items: center; justify-content: flex-end; padding: 90px 56px 90px 6vw; }
+.play .card { width: 420px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; align-items: center; }
+.row .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; min-width: 56px; }
+.btn { font: 500 13px var(--body); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.btn:hover { border-color: var(--lagoon); }
+.btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.go { background: var(--sun); border-color: var(--sun); color: #fff; font-weight: 600; padding: 9px 18px; }
+.timeline { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; }
+.timeline input { flex: 1; accent-color: var(--lagoon); }
+.timeline span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.legend { font-size: 13px; color: var(--muted); display: grid; gap: 4px; margin: 14px 0 0; }
 .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; background: #fff; border: 1px solid #9fb4b9; }
 .legend i.buoy { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); border: 0; }
-.legend i.wind { background: #7fc6e6; border: 0; }
-.foot { font-size: 12px; color: var(--muted); padding: 10px 24px 14px; border-top: 1px solid var(--line); margin: 0; }
-.foot a { color: var(--lagoon); }
-.back { display: inline-block; font-size: 13px; color: var(--lagoon); text-decoration: none; margin: 0 0 14px; }
-.back:hover { text-decoration: underline; }
-.see-also { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-.see-also a { color: var(--lagoon); }
+.legend i.windk { background: #7fc6e6; border: 0; }
+.foot { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+.foot a, .see-also a { color: var(--lagoon); }
+.see-also { font-size: 13px; margin: 10px 0 0; }
 
 @media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 66vh auto; height: auto; }
-  html, body { height: auto; }
-  .panel { border-left: 0; border-top: 1px solid var(--line); }
-  .intro { right: 128px; left: 14px; top: 12px; }
+  .topbar { left: 8px; right: 8px; top: 8px; gap: 6px; flex-wrap: wrap; }
+  .back { padding: 7px 11px; }
+  .back span { display: none; }
+  .controls { gap: 6px; }
+  .seg button { padding: 6px 9px; font-size: 12px; }
+  .wind { font-size: 0; gap: 4px; }
+  .wind input { width: 64px; }
+  .wind output { font-size: 12px; min-width: 34px; }
+  .windhud { top: 58px; right: 8px; padding: 6px 10px 6px 6px; }
+  .windhud .dial { width: 34px; height: 34px; }
   .windhud span { display: none; }
-  .bar .label { display: none; }
-  .intro h1 { font-size: 24px; }
-  .intro p { display: none; }
-  .windhud { padding: 6px 8px; }
-  .windhud .dial { width: 36px; height: 36px; }
+  .readout { left: 8px; top: 58px; bottom: auto; grid-template-columns: repeat(2, auto); }
+  .readout div { padding: 4px 10px; }
+  .readout div:nth-child(3) { border-left: 0; }
+  .readout div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .readout b { font-size: 16px; }
+  .readout span { font-size: 9.5px; }
+  .dots { display: none; }
+  .intro { justify-content: flex-start; padding: 84px 18px 40px; min-height: 100svh; }
+  .intro p { font-size: 15px; }
+  .cue { margin-top: auto; margin-bottom: 40px; }
+  .intro { padding-top: 150px; }
+  .step, .play { align-items: flex-end; justify-content: center; padding: 0 10px 28px; min-height: 120vh; }
+  .play { align-items: center; padding: 150px 10px 40px; }
+  .card { width: 100%; padding: 16px 18px; border-radius: 16px; }
+  .card h2 { font-size: 25px; }
+  .card p { font-size: 14px; }
+  .play .card { width: 100%; }
 }
+@media (prefers-reduced-motion: reduce) { .cue i::after { animation: none; } }
 </style>
 </head>
 <body>
-<div class="app" id="app">
-  <section class="stage" id="stage" aria-label="3D animation of a seaplane landing in a crosswind">
-    <div class="loading" id="loading">Loading the 3D scene…</div>
-    <div class="intro">
-      <h1>Landing a seaplane in a crosswind</h1>
-      <p>Wind blows from the left across the landing lane. Watch how the pilot keeps the floats from touching down sideways.</p>
-    </div>
-    <div class="windhud" aria-hidden="true">
-      <div class="dial"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 3 L12 21 M12 21 L6 15 M12 21 L18 15" fill="none" stroke="#0d2b33" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div><b id="hudWind">15 kt</b><span>wind, from the left</span></div>
-    </div>
-    <div class="alert" id="alert">Downwind float digs in</div>
-    <div class="bar">
-      <button type="button" class="play" id="btnPlay">Pause</button>
-      <button type="button" id="btnRestart">Restart</button>
-      <div class="timeline">
-        <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Animation timeline">
-        <span class="time" id="time">0.0 s</span>
-      </div>
-      <div class="group" role="group" aria-label="Camera">
-        <span class="label">Camera</span>
-        <button type="button" data-cam="chase" aria-pressed="true">Behind</button>
-        <button type="button" data-cam="top" aria-pressed="false">Above</button>
-        <button type="button" data-cam="side" aria-pressed="false">Side</button>
-        <button type="button" data-cam="free" aria-pressed="false">Free</button>
-      </div>
-      <div class="group" role="group" aria-label="Playback speed">
-        <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
-        <button type="button" data-speed="1" aria-pressed="true">1×</button>
-      </div>
-    </div>
-  </section>
+<div id="app">
+  <div class="stage" id="stage" aria-label="3D animation of a seaplane landing in a crosswind"></div>
+  <div class="loading" id="loading">Loading the 3D scene…</div>
 
-  <aside class="panel">
-    <div class="panel-scroll">
-      <a class="back" href="../../#projects">← Back to portfolio</a>
+  <header class="topbar">
+    <a class="back pill" href="../../#projects">← <span>Back to portfolio</span></a>
+    <div class="controls pill">
       <div class="seg" role="group" aria-label="Pilot technique">
         <button type="button" id="modeGood" aria-pressed="true">Pilot corrects</button>
         <button type="button" id="modeBad" aria-pressed="false">No correction</button>
       </div>
-      <div class="field">
-        <label for="wind">Crosswind strength <output id="windOut">15 kt</output></label>
-        <input type="range" id="wind" min="0" max="25" step="1" value="15">
-      </div>
-      <div aria-live="polite">
-        <p class="kicker" id="pKicker">Step 1 of 5</p>
-        <h2 id="pTitle">Approach: crab into the wind</h2>
-        <p id="pText"></p>
-      </div>
-      <ol class="steps" id="steps"></ol>
-      <div class="plate">
-        <div class="plate-head">Live readout</div>
-        <div class="grid">
-          <div class="cell"><span>Speed</span><b id="rSpeed">0 kt</b></div>
-          <div class="cell"><span>Height</span><b id="rHeight">0 ft</b></div>
-          <div class="cell"><span>Crab angle (nose vs track)</span><b id="rCrab">0°</b></div>
-          <div class="cell"><span>Bank</span><b id="rBank">0°</b></div>
-        </div>
-      </div>
-      <div class="legend">
-        <div><i class="buoy"></i>Orange buoys mark the landing lane</div>
-        <div><i></i>White line is the path over the water</div>
-        <div><i class="wind"></i>Blue streaks show the wind</div>
-      </div>
-      <p class="see-also">Want to know the aircraft itself? <a href="../twin-otter/">Explore the Twin Otter seaplane in 3D</a>, or see <a href="../seaplane-vs-airliners/">how it compares with airliners</a>.</p>
+      <label class="wind" for="wind">Wind <input type="range" id="wind" min="0" max="25" step="1" value="15"> <output id="windOut">15 kt</output></label>
     </div>
-    <p class="foot">Simplified animation for learning, not a flight-training aid. Speeds and angles are rounded for clarity. Technique based on the <a href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/seaplane_handbook/faa-h-8083-23-1.pdf">FAA seaplane handbook</a>.</p>
-  </aside>
+  </header>
+
+  <div class="hud pill windhud" aria-hidden="true">
+    <div class="dial"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 3 L12 21 M12 21 L6 15 M12 21 L18 15" fill="none" stroke="#0d2b33" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><b id="hudWind">15 kt</b><span>wind, from the left</span></div>
+  </div>
+  <div class="hud pill readout" aria-label="Live readout">
+    <div><span>Speed</span><b id="rSpeed">0 kt</b></div>
+    <div><span>Height</span><b id="rHeight">0 ft</b></div>
+    <div><span>Crab</span><b id="rCrab">0°</b></div>
+    <div><span>Bank</span><b id="rBank">0°</b></div>
+  </div>
+  <div class="hud alert" id="alert">Downwind float digs in</div>
+  <nav class="dots" id="dots" aria-label="Steps"></nav>
+
+  <main>
+    <section class="intro" id="intro">
+      <p class="kicker">A seaplane story in 5 steps</p>
+      <h1>Landing a seaplane in a crosswind</h1>
+      <p>The wind blows from the left, across the landing lane. Scroll to fly the approach and see how the pilot stops the floats from touching the water sideways.</p>
+      <span class="cue"><i aria-hidden="true"></i>Scroll to land</span>
+    </section>
+    <div id="story"></div>
+    <section class="play" id="play">
+      <div class="card">
+        <p class="k">Your turn</p>
+        <h2>Replay it, change the wind, try the mistake</h2>
+        <p>Use the switch at the top to compare the correct technique with no correction, and the wind slider to make it calmer or rougher.</p>
+        <div class="row">
+          <button type="button" class="btn go" id="btnPlay">Play the landing</button>
+          <button type="button" class="btn" data-speed="0.5" aria-pressed="false">0.5×</button>
+          <button type="button" class="btn" data-speed="1" aria-pressed="true">1×</button>
+        </div>
+        <div class="timeline"><input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Animation timeline"><span id="time">0.0 s</span></div>
+        <div class="row" role="group" aria-label="Camera">
+          <span class="lbl">Camera</span>
+          <button type="button" class="btn" data-cam="chase" aria-pressed="true">Behind</button>
+          <button type="button" class="btn" data-cam="top" aria-pressed="false">Above</button>
+          <button type="button" class="btn" data-cam="side" aria-pressed="false">Side</button>
+          <button type="button" class="btn" data-cam="free" aria-pressed="false">Free (drag)</button>
+        </div>
+        <div class="legend">
+          <div><i class="buoy"></i>Orange buoys mark the landing lane</div>
+          <div><i></i>White line is the path over the water</div>
+          <div><i class="windk"></i>Blue streaks show the wind</div>
+        </div>
+        <p class="see-also">Want to know the aircraft itself? <a href="../twin-otter/">Explore the Twin Otter seaplane in 3D</a>, or see <a href="../seaplane-vs-airliners/">how it compares with airliners</a>.</p>
+        <p class="foot">Simplified animation for learning, not a flight-training aid. Speeds and angles are rounded for clarity. Technique based on the <a href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/seaplane_handbook/faa-h-8083-23-1.pdf">FAA seaplane handbook</a>.</p>
+      </div>
+    </section>
+  </main>
 </div>
 
-<!-- three.js r128 (MIT), shared with the Twin Otter explorer -->
-<script src="../twin-otter/vendor/three.min.js"></script>
-<script src="../twin-otter/vendor/OrbitControls.js"></script>
+<!-- GSAP 3 + ScrollTrigger (GreenSock standard no-charge license) and three.js r187 (MIT), vendored in ../vendor/ -->
+<script src="../vendor/gsap-3.15.1.min.js"></script>
+<script src="../vendor/ScrollTrigger-3.15.1.min.js"></script>
 <script>
 (function () {
   "use strict";
   var el = function (id) { return document.getElementById(id); };
   var DEG = Math.PI / 180;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Step content ---------- */
+  /* ---------- Step content: title, text, what to look at, camera ---------- */
   var STEPS = {
     good: [
-      ["Approach: crab into the wind", "The nose points slightly into the wind, so the aircraft's path stays on the landing lane even though the wind pushes from the left. From above you can see the nose and the path point in different directions."],
-      ["Flare: wing low, nose straight", "Just before touching the water, the pilot straightens the nose with the rudder and lowers the upwind (left) wing. The gentle sideways slip cancels the wind's drift."],
-      ["Touchdown: upwind float first", "The left float meets the water first, with no sideways slide. Then the wings level and the right float settles. The floats skim on the step at first."],
-      ["Water run: arc downwind", "While slowing down, the pilot curves gently away from the wind. The outward force of the turn balances the wind's push on the tall tail and the high wing."],
-      ["Slow taxi: weathervane into wind", "At low speed the big tail swings the nose round into the wind, like a weathervane. The seaplane ends up facing the wind, ready to taxi."]
+      ["Approach: crab into the wind", "The nose points slightly into the wind, so the aircraft's path stays on the landing lane even though the wind pushes from the left.", "The nose and the white path point in <b>different directions</b>. That angle is the crab.", "chaseHigh"],
+      ["Flare: wing low, nose straight", "Just before touching the water, the pilot straightens the nose with the rudder and lowers the upwind (left) wing. The gentle sideways slip cancels the wind's drift.", "The <b>left wing dips</b> towards the wind while the nose lines up with the lane.", "frontLow"],
+      ["Touchdown: upwind float first", "The left float meets the water first, with no sideways slide. Then the wings level and the right float settles. The floats skim on the step at first.", "Spray from the <b>left float first</b>, then the right.", "sideUpwind"],
+      ["Water run: arc downwind", "While slowing down, the pilot curves gently away from the wind. The outward force of the turn balances the wind's push on the tall tail and the high wing.", "The white path <b>curves to the right</b>, away from the wind.", "top"],
+      ["Slow taxi: weathervane into wind", "At low speed the big tail swings the nose round into the wind, like a weathervane. The seaplane ends up facing the wind, ready to taxi.", "The nose turns to <b>face the wind</b>.", "topWide"]
     ],
     bad: [
-      ["Approach: no correction", "The nose points straight down the lane, but nothing counters the wind. The aircraft slowly drifts sideways off its path. Watch the white line leave the buoys."],
-      ["Flare: still drifting", "The wings stay level and the nose stays straight, so the aircraft is still sliding sideways as it nears the water."],
-      ["Touchdown: sliding sideways", "The floats hit the water while moving sideways. Water grabs the downwind (right) float, it digs in, and the aircraft lurches onto that side."],
-      ["Waterloop", "Drag on the dug-in float whips the aircraft round towards the wind. In stronger wind or rougher water, this can tip a seaplane over."],
-      ["Stopped, off the lane", "The aircraft has spun round and ended up well off the landing lane. This is why pilots never let a seaplane touch down sliding sideways."]
+      ["Approach: no correction", "The nose points straight down the lane, but nothing counters the wind. The aircraft slowly drifts sideways off its path.", "Watch the white path <b>leave the buoys</b>.", "chaseHigh"],
+      ["Flare: still drifting", "The wings stay level and the nose stays straight, so the aircraft is still sliding sideways as it nears the water.", "No wing low, no correction: <b>still sliding right</b>.", "frontLow"],
+      ["Touchdown: sliding sideways", "The floats hit the water while moving sideways. Water grabs the downwind (right) float, it digs in, and the aircraft lurches onto that side.", "The <b>right float</b> turns red as it digs in.", "frontRight"],
+      ["Waterloop", "Drag on the dug-in float whips the aircraft round towards the wind. In stronger wind or rougher water, this can tip a seaplane over.", "The aircraft <b>spins round</b> towards the wind.", "top"],
+      ["Stopped, off the lane", "The aircraft has spun round and ended up well off the landing lane. This is why pilots never let a seaplane touch down sliding sideways.", "Compare it with <b>Pilot corrects</b> at the top.", "topWide"]
     ]
+  };
+  // camera offsets from the aircraft (metres, world axes: +x along the lane, wind blows towards +z)
+  var CAMS = {
+    intro: [-78, 26, -46], chaseHigh: [-36, 13, -7], frontLow: [24, 3.5, -20], sideUpwind: [5, 2.6, -28],
+    frontRight: [22, 4.5, 18], top: [-5, 62, 0.01], topWide: [-8, 96, 0.01],
+    chase: [-34, 9, 0], side: [4, 5, -40]
   };
 
   var mode = "good";
   var windKt = 15;
 
-  /* ---------- Simulation (precomputed so the timeline can be scrubbed) ---------- */
+  /* ---------- Simulation (precomputed so scroll position maps to time) ---------- */
   var DT = 1 / 60, T_END = 19, T_A = 7, T_TD = 8.6;
   var FLOAT_Y = -0.19, FLOAT_Z = 1.55;
   function contactY(roll) {
@@ -320,71 +335,192 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
   }
   var sim = simulate();
 
-  /* ---------- Panel ---------- */
-  var stepsBox = el("steps");
-  function buildSteps() {
-    stepsBox.innerHTML = "";
+  /* ---------- Story cards (built from STEPS) ---------- */
+  var story = el("story"), dots = el("dots"), cards = [];
+  for (var si = 0; si < 5; si++) {
+    var sec = document.createElement("section");
+    sec.className = "step"; sec.id = "step" + (si + 1);
+    sec.innerHTML = '<article class="card"><p class="k"></p><h2></h2><p class="txt"></p><p class="look"></p></article>';
+    story.appendChild(sec);
+    cards.push(sec);
+    var d = document.createElement("button");
+    d.type = "button"; d.setAttribute("aria-label", "Step " + (si + 1));
+    (function (i) { d.addEventListener("click", function () { cards[i].scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }); })(si);
+    dots.appendChild(d);
+  }
+  function fillCards() {
     STEPS[mode].forEach(function (s, i) {
-      var li = document.createElement("li");
-      li.textContent = s[0];
-      li.tabIndex = 0;
-      li.addEventListener("click", function () { jumpToPhase(i); });
-      li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jumpToPhase(i); } });
-      stepsBox.appendChild(li);
+      var c = cards[i];
+      c.querySelector(".k").textContent = (mode === "good" ? "Step " : "What goes wrong · step ") + (i + 1) + " of 5";
+      c.querySelector("h2").textContent = s[0];
+      c.querySelector(".txt").textContent = s[1];
+      c.querySelector(".look").innerHTML = "Look for: " + s[2];
     });
   }
-  buildSteps();
-  var shownPhase = -1;
-  function showPhase(p) {
-    if (p === shownPhase) return;
-    shownPhase = p;
-    var s = STEPS[mode][p];
-    el("pKicker").textContent = (mode === "good" ? "Step " : "What goes wrong · step ") + (p + 1) + " of 5";
-    el("pKicker").className = "kicker" + (mode === "bad" ? " bad" : "");
-    el("pTitle").textContent = s[0];
-    el("pText").textContent = s[1];
-    Array.prototype.forEach.call(stepsBox.children, function (li, i) {
-      li.className = i === p ? "active" : (i < p ? "done" : "");
-    });
-  }
-  showPhase(0);
+  fillCards();
 
-  /* ---------- 3D setup ---------- */
-  if (typeof THREE === "undefined" || !THREE.OrbitControls) {
-    el("loading").textContent = "The 3D scene could not load. Check your connection and refresh.";
-    return;
+  /* ---------- Playhead: scroll (story) or Play button (your turn) ---------- */
+  var idx = 0, prevIdx = 0, speedMul = 1, camMode = "intro", camSnap = true, playTween = null, storyP = 0;
+  var scrub = el("scrub");
+  var phaseStart = [];
+  function computePhases() {
+    phaseStart = [];
+    for (var p = 0; p < 5; p++) {
+      var f = 0; for (var i = 0; i < sim.states.length; i++) if (sim.states[i].phase >= p) { f = i; break; }
+      phaseStart.push(f);
+    }
+    phaseStart.push(sim.states.length - 1);
   }
+  computePhases();
+  scrub.max = String(sim.states.length - 1);
+  function idxFromStory(p) {
+    // each step card owns one phase of the landing
+    var x = Math.max(0, Math.min(0.99999, p)) * 5, i = Math.floor(x), f = x - i;
+    return Math.round(phaseStart[i] + (phaseStart[i + 1] - phaseStart[i]) * f);
+  }
+  function setIdx(i) { idx = Math.max(0, Math.min(sim.states.length - 1, i)); }
+
+  var camOff = { x: CAMS.intro[0], y: CAMS.intro[1], z: CAMS.intro[2] };
+  function moveCam(name, instant) {
+    camMode = name;
+    var c = CAMS[name] || CAMS.chase;
+    if (camMode === "free") return;
+    gsap.killTweensOf(camOff);
+    if (instant || reduceMotion) { camOff.x = c[0]; camOff.y = c[1]; camOff.z = c[2]; }
+    else gsap.to(camOff, { x: c[0], y: c[1], z: c[2], duration: 1.6, ease: "power2.inOut" });
+  }
+  var activeStep = -1;
+  function setStep(i) {
+    activeStep = i;
+    Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle("on", k === i); });
+    if (i >= 0) moveCam(STEPS[mode][i][3]);
+  }
+
+  /* ---------- Scroll animation (GSAP ScrollTrigger) ---------- */
+  var ST = window.ScrollTrigger;
+  function initScroll() {
+  if (window.gsap && ST) {
+    gsap.registerPlugin(ST);
+    var head = { p: 0 };
+    gsap.to(head, {
+      p: 1, ease: "none",
+      scrollTrigger: { trigger: story, start: "top bottom", end: "bottom bottom", scrub: reduceMotion ? true : 0.9 },
+      onUpdate: function () { storyP = head.p; if (!playTween) setIdx(idxFromStory(head.p)); }
+    });
+    cards.forEach(function (sec, i) {
+      ST.create({ trigger: sec, start: "top 65%", end: "bottom 35%", onToggle: function (self) { if (self.isActive) { stopPlay(); setStep(i); } } });
+      if (!reduceMotion) gsap.from(sec.querySelector(".card"), { y: 70, opacity: 0, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: sec, start: "top 75%", toggleActions: "play none none reverse" } });
+    });
+    ST.create({ trigger: "#intro", start: "top top", end: "bottom 40%", onToggle: function (self) { if (self.isActive) { setStep(-1); moveCam("intro"); } } });
+    ST.create({ trigger: "#play", start: "top 55%", end: "bottom top", onToggle: function (self) { if (self.isActive) { setStep(-1); setCam(camMode === "free" ? "free" : "chase"); } else if (camMode === "free") setCam("chase"); } });
+    if (!reduceMotion) gsap.from(".intro > *", { y: 40, opacity: 0, duration: 1, ease: "power3.out", stagger: 0.12, delay: 0.2 });
+  }
+  }
+
+  /* ---------- Your-turn controls ---------- */
+  function stopPlay() { if (playTween) { playTween.kill(); playTween = null; el("btnPlay").textContent = "Play the landing"; } }
+  function play() {
+    stopPlay();
+    var from = idx >= sim.states.length - 1 ? 0 : idx, o = { i: from };
+    if (from === 0) clearParticles();
+    camSnap = camMode !== "free";
+    el("btnPlay").textContent = "Pause";
+    playTween = gsap.to(o, { i: sim.states.length - 1, ease: "none", duration: (sim.states.length - 1 - from) * DT / speedMul,
+      onUpdate: function () { setIdx(Math.round(o.i)); }, onComplete: function () { playTween = null; el("btnPlay").textContent = "Play again"; } });
+  }
+  el("btnPlay").addEventListener("click", function () { if (playTween) stopPlay(); else play(); });
+  scrub.addEventListener("input", function () { stopPlay(); setIdx(+scrub.value); prevIdx = idx; clearParticles(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function (b) {
+    b.addEventListener("click", function () {
+      speedMul = +b.getAttribute("data-speed");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      if (playTween) play();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cam]"), function (b) {
+    b.addEventListener("click", function () { setCam(b.getAttribute("data-cam")); });
+  });
+  var setCam = function (m) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cam]"), function (o) { o.setAttribute("aria-pressed", o.getAttribute("data-cam") === m ? "true" : "false"); });
+    el("stage").classList.toggle("free", m === "free");
+    camMode = m;
+    if (m !== "free") moveCam(m);
+    onCam(m);
+  };
+  var onCam = function () {};
+
+  function rerun() {
+    var keepT = idx * DT;
+    sim = simulate();
+    computePhases();
+    scrub.max = String(sim.states.length - 1);
+    setIdx(activeStep >= 0 && !playTween ? idxFromStory(storyP) : Math.round(keepT / DT));
+    prevIdx = idx;
+    if (typeof clearParticles === "function") clearParticles();
+    if (typeof buildTrack === "function") buildTrack();
+  }
+  function setMode(m) {
+    mode = m;
+    el("modeGood").setAttribute("aria-pressed", m === "good" ? "true" : "false");
+    el("modeBad").setAttribute("aria-pressed", m === "bad" ? "true" : "false");
+    el("app").classList.toggle("mode-bad", m === "bad");
+    fillCards();
+    stopPlay();
+    rerun();
+    if (activeStep >= 0) moveCam(STEPS[mode][activeStep][3]);
+  }
+  el("modeGood").addEventListener("click", function () { setMode("good"); });
+  el("modeBad").addEventListener("click", function () { setMode("bad"); });
+  el("wind").addEventListener("input", function () {
+    windKt = +this.value;
+    el("windOut").textContent = windKt + " kt";
+    el("hudWind").textContent = windKt + " kt";
+    rerun();
+  });
+
+  initScroll();
+
+  /* ---------- 3D scene (three.js r187, loaded as a module) ---------- */
+  var clearParticles, buildTrack;
+  import("../vendor/three-r187.min.js").then(start3D, function () {
+    el("loading").textContent = "The 3D scene could not load. Check your connection and refresh.";
+  });
+
+  function start3D(THREE) {
   var stage = el("stage");
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  stage.insertBefore(renderer.domElement, stage.firstChild);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.6;
+  stage.appendChild(renderer.domElement);
   el("loading").remove();
 
   var scene = new THREE.Scene();
-  (function () {
-    var c = document.createElement("canvas"); c.width = 2; c.height = 256;
-    var g = c.getContext("2d"), grd = g.createLinearGradient(0, 0, 0, 256);
-    grd.addColorStop(0, "#5fb8d6"); grd.addColorStop(0.55, "#bfe6ef"); grd.addColorStop(1, "#eaf7f8");
-    g.fillStyle = grd; g.fillRect(0, 0, 2, 256);
-    var tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-    scene.background = tex;
-  })();
-  scene.fog = new THREE.Fog(0xd6eff3, 160, 520);
+  var SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 48), THREE.MathUtils.degToRad(150));
+  var sky = new THREE.Sky(); sky.scale.setScalar(20000);
+  var su = sky.material.uniforms;
+  su.turbidity.value = 3.2; su.rayleigh.value = 2.2; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  su.sunPosition.value.copy(SUN);
+  scene.add(sky);
+  scene.fog = new THREE.Fog(0xcfe7ee, 300, 4000);
 
-  var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
+  var camera = new THREE.PerspectiveCamera(42, 1, 0.5, 30000);
   var controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.minDistance = 10;
-  controls.maxDistance = 160;
-  controls.maxPolarAngle = Math.PI * 0.495;
-  controls.enabled = true;
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 10; controls.maxDistance = 160; controls.maxPolarAngle = Math.PI * 0.495;
+  controls.enabled = false;
+  onCam = function (m) { controls.enabled = m === "free"; if (m === "free") controls.target.copy(plane.position); };
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x4fb3b0, 0.75));
-  var sunL = new THREE.DirectionalLight(0xfff3e0, 1.0); sunL.position.set(30, 50, 10); scene.add(sunL);
-  var fillL = new THREE.DirectionalLight(0xcfeffa, 0.35); fillL.position.set(-30, 15, -25); scene.add(fillL);
+  (function () { // image-based light from the sky
+    var pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
+    var s2 = new THREE.Sky(); s2.scale.setScalar(100); s2.material.uniforms = THREE.UniformsUtils.clone(su); envScene.add(s2);
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(60, 32), new THREE.MeshBasicMaterial({ color: 0x0f6f78 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -2; envScene.add(floor);
+    scene.environment = pm.fromScene(envScene, 0.02).texture; scene.environmentIntensity = 0.9;
+    pm.dispose();
+  })();
+  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x2f8f8c, 0.6));
+  var sunL = new THREE.DirectionalLight(0xfff1dc, 3.0); sunL.position.copy(SUN).multiplyScalar(60); scene.add(sunL);
+  var fillL = new THREE.DirectionalLight(0xcfeffa, 0.5); fillL.position.set(-30, 15, -25); scene.add(fillL);
 
   function M(color, opts) {
     var o = { color: color, roughness: 0.5, metalness: 0.05 };
@@ -409,7 +545,6 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
     return m;
   }
   function box(w, h, d, mat, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
-
   /* ---------- Twin Otter on floats (simplified) ---------- */
   var plane = new THREE.Group();
   plane.rotation.order = "YXZ";
@@ -478,14 +613,16 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
   model.add(rod([3.6, 0.72, -1.55], [3.6, 0.72, 1.55], 0.045, grey));
   model.add(rod([0.3, 0.74, -1.55], [0.3, 0.74, 1.55], 0.045, grey));
 
-  /* ---------- Water, lane buoys, island ---------- */
-  var waterGeo = new THREE.PlaneGeometry(1400, 1400, 120, 120);
-  waterGeo.rotateX(-Math.PI / 2);
-  var water = new THREE.Mesh(waterGeo, M(0x1fa9a8, { roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.95 }));
-  water.position.x = -100;
-  scene.add(water);
-  var wPos = waterGeo.attributes.position, baseXZ = new Float32Array(wPos.count * 2);
-  for (var wi = 0; wi < wPos.count; wi++) { baseXZ[wi * 2] = wPos.getX(wi); baseXZ[wi * 2 + 1] = wPos.getZ(wi); }
+  /* ---------- Lagoon water (three.js Water shader), lane buoys, island ---------- */
+  var normals = new THREE.TextureLoader().load("../vendor/waternormals.jpg", function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+  var water = new THREE.Water(new THREE.PlaneGeometry(30000, 30000), {
+    textureWidth: 1024, textureHeight: 1024, waterNormals: normals,
+    sunDirection: SUN.clone(), sunColor: 0xfff4e0, waterColor: 0x13b3b0, distortionScale: 0.9, fog: true
+  });
+  water.material.uniforms.size.value = 4;
+  water.material.polygonOffset = true; water.material.polygonOffsetFactor = 2; water.material.polygonOffsetUnits = 8;
+  water.rotation.x = -Math.PI / 2; scene.add(water);
+
 
   var buoyGeo = new THREE.SphereGeometry(0.55, 14, 10);
   for (var bx = -260; bx <= 200; bx += 20) {
@@ -510,7 +647,7 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
   var trackGeo = new THREE.BufferGeometry();
   var trackLine = new THREE.Line(trackGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
   scene.add(trackLine);
-  function buildTrack() {
+  buildTrack = function () {
     var arr = new Float32Array(sim.states.length * 3);
     sim.states.forEach(function (s, i) { arr[i * 3] = s.x; arr[i * 3 + 1] = 0.22; arr[i * 3 + 2] = s.z; });
     trackGeo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
@@ -560,138 +697,65 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
     }
     pGeo.attributes.position.needsUpdate = true;
   }
-  function clearParticles() { for (var i = 0; i < N_P; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -50; } pGeo.attributes.position.needsUpdate = true; }
+  clearParticles = function () { for (var i = 0; i < N_P; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -50; } pGeo.attributes.position.needsUpdate = true; }
 
-  /* ---------- Playback state ---------- */
-  var idx = 0, playing = true, speedMul = 1, camMode = "chase";
-  var scrub = el("scrub");
-  scrub.max = String(sim.states.length - 1);
-  var leftFloatLocal = new THREE.Vector3(-1, -0.15, -FLOAT_Z), rightFloatLocal = new THREE.Vector3(-1, -0.15, FLOAT_Z);
-  var tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 
-  function setPlaying(p) {
-    playing = p;
-    el("btnPlay").textContent = p ? "Pause" : "Play";
-  }
-  function restart() { idx = 0; prevIdx = 0; clearParticles(); setPlaying(true); camSnap = true; }
-  function jumpToPhase(p) {
-    for (var i = 0; i < sim.states.length; i++) if (sim.states[i].phase === p) { idx = i; prevIdx = i; break; }
-    clearParticles(); camSnap = true;
-  }
-  function rerun() {
-    var keepT = idx * DT;
-    sim = simulate();
-    buildTrack();
-    scrub.max = String(sim.states.length - 1);
-    idx = Math.min(Math.round(keepT / DT), sim.states.length - 1);
-    prevIdx = idx;
-    shownPhase = -1;
-    clearParticles();
-  }
-
-  el("btnPlay").addEventListener("click", function () {
-    if (!playing && idx >= sim.states.length - 1) { restart(); return; }
-    setPlaying(!playing);
-  });
-  el("btnRestart").addEventListener("click", restart);
-  scrub.addEventListener("input", function () { idx = +scrub.value; prevIdx = idx; setPlaying(false); clearParticles(); });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-cam]"), function (b) {
-    b.addEventListener("click", function () { setCam(b.getAttribute("data-cam")); });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function (b) {
-    b.addEventListener("click", function () {
-      speedMul = +b.getAttribute("data-speed");
-      Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
-    });
-  });
-  function setMode(m) {
-    mode = m;
-    el("modeGood").setAttribute("aria-pressed", m === "good" ? "true" : "false");
-    el("modeBad").setAttribute("aria-pressed", m === "bad" ? "true" : "false");
-    el("app").classList.toggle("mode-bad", m === "bad");
-    buildSteps();
-    rerun();
-    restart();
-  }
-  el("modeGood").addEventListener("click", function () { setMode("good"); });
-  el("modeBad").addEventListener("click", function () { setMode("bad"); });
-  el("wind").addEventListener("input", function () {
-    windKt = +this.value;
-    el("windOut").textContent = windKt + " kt";
-    el("hudWind").textContent = windKt + " kt";
-    rerun();
-  });
-
-  var camSnap = true;
-  function setCam(m) {
-    camMode = m;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-cam]"), function (o) { o.setAttribute("aria-pressed", o.getAttribute("data-cam") === m ? "true" : "false"); });
-    if (m === "free") controls.target.copy(plane.position);
-    camSnap = true;
-  }
-  controls.addEventListener("start", function () { if (camMode !== "free") setCam("free"); });
-
+  /* ---------- Layout: keep the aircraft clear of the step cards ---------- */
+  var camK = 1;
   function resize() {
-    var w = stage.clientWidth, h = stage.clientHeight;
+    var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(h, 1);
+    if (w > 860) camera.setViewOffset(w, h, Math.min(230, w * 0.14), 0, w, h);   // aircraft left of the card
+    else camera.setViewOffset(w, h, 0, h * 0.1, w, h);                           // aircraft above the card
+    camK = Math.min(1.9, Math.max(1, 1.2 / camera.aspect));                       // pull back on tall, narrow screens
     camera.updateProjectionMatrix();
   }
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener("resize", resize);
+  window.addEventListener("resize", resize);
   resize();
 
   /* ---------- Frame loop ---------- */
-  var last = performance.now(), acc = 0, prevIdx = 0, lastPlanePos = new THREE.Vector3();
+  var leftFloatLocal = new THREE.Vector3(-1, -0.15, -FLOAT_Z), rightFloatLocal = new THREE.Vector3(-1, -0.15, FLOAT_Z);
+  var tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+  var last = performance.now(), lastPlanePos = new THREE.Vector3();
   var desired = new THREE.Vector3(), camFwd = new THREE.Vector3(), camRight = new THREE.Vector3();
+  var shownIdx = -1;
 
   function frame(now) {
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     var tSec = now / 1000;
-
-    if (playing) {
-      acc += dt * speedMul;
-      while (acc >= DT) { acc -= DT; if (idx < sim.states.length - 1) idx++; else { setPlaying(false); break; } }
-    }
     var st = sim.states[idx];
+    var advancing = idx > prevIdx;
 
-    // touchdown splashes and spray when the playhead crosses events
+    // touchdown splashes and spray while the playhead moves forward
     var ev = sim.events;
-    if (idx > prevIdx) {
+    if (advancing && idx - prevIdx < 90) {
       if (ev.left > prevIdx && ev.left <= idx) { plane.localToWorld(tmpA.copy(leftFloatLocal)); emit(tmpA, mode === "good" ? 70 : 50, 1.2, -1); }
       if (ev.right > prevIdx && ev.right <= idx) { plane.localToWorld(tmpB.copy(rightFloatLocal)); emit(tmpB, mode === "good" ? 60 : 160, mode === "good" ? 1.1 : 1.8, 1); }
-    }
-    if (st.water && st.speed > 6 && playing) {
-      var n = Math.round(st.speed / 6);
-      plane.localToWorld(tmpA.copy(leftFloatLocal)); emit(tmpA, n, Math.min(1, st.speed / 30), -1);
-      plane.localToWorld(tmpB.copy(rightFloatLocal)); emit(tmpB, n, Math.min(1, st.speed / 30), 1);
+      if (st.water && st.speed > 6) {
+        var n = Math.round(st.speed / 6);
+        plane.localToWorld(tmpA.copy(leftFloatLocal)); emit(tmpA, n, Math.min(1, st.speed / 30), -1);
+        plane.localToWorld(tmpB.copy(rightFloatLocal)); emit(tmpB, n, Math.min(1, st.speed / 30), 1);
+      }
     }
     prevIdx = idx;
-    stepParticles(playing ? dt * speedMul : 0);
+    stepParticles(dt);
 
     // aircraft pose
     var bob = st.water && !reduceMotion ? Math.sin(tSec * 1.6) * 0.04 * Math.max(0, 1 - st.speed / 10) : 0;
     plane.position.set(st.x, st.y + bob, st.z);
     plane.rotation.set(st.roll, st.yaw, st.pitch);
-    props.forEach(function (p) { p.rotation.x += (st.speed > 3 ? 0.9 : 0.25) * (playing ? 1 : 0.15); });
+    props.forEach(function (p) { p.rotation.x += st.speed > 3 ? 0.9 : 0.25; });
 
     // float highlight in the uncorrected case
     var digging = mode === "bad" && windKt >= 3 && st.water && st.t - T_TD < 2.4;
     floatMats[1].emissive.setHex(digging ? 0xc2361b : 0x000000);
-    floatMats[1].emissiveIntensity = digging ? 0.6 : 0;
+    floatMats[1].emissiveIntensity = digging ? 1.6 : 0;
     el("alert").classList.toggle("show", digging);
 
-    // track line up to the current point
     trackGeo.setDrawRange(0, idx + 1);
-
-    // water waves
-    if (!reduceMotion) {
-      for (var i = 0; i < wPos.count; i++) {
-        var x = baseXZ[i * 2], z = baseXZ[i * 2 + 1];
-        wPos.setY(i, Math.sin(x * 0.12 + tSec * 1.1) * 0.12 + Math.cos(z * 0.17 + tSec * 0.9) * 0.1);
-      }
-      wPos.needsUpdate = true;
-    }
+    if (!reduceMotion) water.material.uniforms.time.value = tSec * 0.45;
 
     // wind streaks around the aircraft, blowing toward +z
     var windSpeed = windKt * 0.5144 * 1.6;
@@ -706,24 +770,15 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
     }
     streakGeo.attributes.position.needsUpdate = true;
 
-    // camera
+    // camera: follows the aircraft at an offset that GSAP blends between steps
     var target = plane.position;
     if (camMode === "free") {
       var delta = tmpA.subVectors(target, lastPlanePos);
-      camera.position.add(delta);
-      controls.target.add(delta);
-      controls.update();
+      camera.position.add(delta); controls.target.add(delta); controls.update();
     } else {
-      if (camMode === "chase") {
-        var hd = st.water ? st.track : 0;
-        desired.set(target.x - Math.cos(hd) * 34, target.y + 9, target.z + Math.sin(hd) * 34);
-      } else if (camMode === "top") {
-        desired.set(target.x - 6, target.y + 70, target.z + 0.01);
-      } else {
-        desired.set(target.x + 4, target.y + 5, target.z - 40);
-      }
+      desired.set(target.x + camOff.x * camK, Math.max(1.2, target.y + camOff.y * camK), target.z + camOff.z * camK);
       if (camSnap) { camera.position.copy(desired); camSnap = false; }
-      else camera.position.lerp(desired, 0.08);
+      else camera.position.lerp(desired, 0.25);
       camera.lookAt(target.x, target.y + 1.5, target.z);
     }
     lastPlanePos.copy(target);
@@ -733,27 +788,26 @@ body { background: var(--mist); color: var(--ink); font-family: var(--body); fon
     // wind arrow relative to the camera view
     camera.getWorldDirection(camFwd); camFwd.y = 0; camFwd.normalize();
     camRight.set(-camFwd.z, 0, camFwd.x);
-    var sx = camRight.z, sy = camFwd.z; // wind direction is +z
-    var ang = Math.atan2(sx, sy) * 180 / Math.PI;
+    var ang = Math.atan2(camRight.z, camFwd.z) * 180 / Math.PI;
     el("windArrow").style.transform = "rotate(" + (ang + 180) + "deg)";
 
-    // panel
-    showPhase(st.phase);
-    scrub.value = String(idx);
-    el("time").textContent = st.t.toFixed(1) + " s";
-    el("rSpeed").textContent = Math.round(st.speed * 1.944) + " kt";
-    el("rHeight").textContent = st.water ? "0 ft" : Math.round(st.y * 3.281) + " ft";
-    var crabDeg = Math.round((st.yaw - st.track) / DEG);
-    el("rCrab").textContent = (st.water ? 0 : Math.abs(crabDeg)) + "°" + (!st.water && crabDeg > 0 ? " left" : "");
-    var bankDeg = Math.round(-st.roll / DEG);
-    el("rBank").textContent = Math.abs(bankDeg) + "°" + (bankDeg > 0 ? " left wing down" : (bankDeg < 0 ? " right wing down" : ""));
-
+    if (idx !== shownIdx) {
+      shownIdx = idx;
+      scrub.value = String(idx);
+      el("time").textContent = st.t.toFixed(1) + " s";
+      el("rSpeed").textContent = Math.round(st.speed * 1.944) + " kt";
+      el("rHeight").textContent = st.water ? "0 ft" : Math.round(st.y * 3.281) + " ft";
+      var crabDeg = Math.round((st.yaw - st.track) / DEG);
+      el("rCrab").textContent = (st.water ? 0 : Math.abs(crabDeg)) + "°" + (!st.water && crabDeg > 0 ? " left" : "");
+      var bankDeg = Math.round(-st.roll / DEG);
+      el("rBank").textContent = Math.abs(bankDeg) + "°" + (bankDeg > 0 ? " left wing down" : (bankDeg < 0 ? " right wing down" : ""));
+    }
     requestAnimationFrame(frame);
   }
-  lastPlanePos.copy(new THREE.Vector3(sim.states[0].x, sim.states[0].y, sim.states[0].z));
+  lastPlanePos.set(sim.states[0].x, sim.states[0].y, sim.states[0].z);
   plane.position.copy(lastPlanePos);
-  if (reduceMotion) setPlaying(false);
   requestAnimationFrame(frame);
+  }
 })();
 </script>
 </body>

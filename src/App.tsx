@@ -453,9 +453,9 @@ const Projects = () => {
 
   const otherProjects = [
     {
-      title: "Twin Otter Seaplane Explorer",
+      title: "Anatomy of a Twin Otter Seaplane",
       tag: "3D × Aviation",
-      desc: "An interactive 3D model of the seaplane behind Maldives resort transfers. Turn it, zoom in and take a guided tour of each part.",
+      desc: "A scroll-through explainer of the seaplane behind Maldives resort transfers: a live 3D model comes apart, then every part gets a labelled close-up.",
       image: "projects/twin-otter.jpg",
       href: "projects/twin-otter/"
     },
